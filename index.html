@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comparateur CA N / N-1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Outil d'analyse chiffre d'affaires</p>
+        <h1>Comparateur CA N / N-1</h1>
+        <p class="hero-text">
+          Charge un ou plusieurs fichiers Excel, choisis les magasins et les mois à comparer,
+          puis récupère instantanément les cumuls, écarts et détails par famille.
+        </p>
+      </div>
+      <div class="hero-badge">
+        <span>Sans build</span>
+        <strong>HTML / CSS / JS</strong>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel upload-panel">
+        <div class="panel-header">
+          <div>
+            <h2>1. Charger les fichiers</h2>
+            <p>Glisse-dépose tes exports Excel ici ou clique pour les sélectionner.</p>
+          </div>
+          <button id="loadDemoBtn" class="ghost-btn" type="button">Charger les fichiers de démo</button>
+        </div>
+
+        <label class="dropzone" for="fileInput">
+          <input id="fileInput" type="file" accept=".xlsx,.xls" multiple />
+          <div class="dropzone-content">
+            <div class="dropzone-icon">⬆</div>
+            <strong>Déposer les fichiers ici</strong>
+            <span>ou cliquer pour parcourir</span>
+          </div>
+        </label>
+
+        <div class="upload-meta">
+          <div>
+            <span class="meta-label">Fichiers chargés</span>
+            <strong id="fileCount">0</strong>
+          </div>
+          <div>
+            <span class="meta-label">Magasins détectés</span>
+            <strong id="storeCount">0</strong>
+          </div>
+          <div>
+            <span class="meta-label">Périodes détectées</span>
+            <strong id="periodCount">0</strong>
+          </div>
+        </div>
+
+        <div id="fileList" class="file-list empty-state">Aucun fichier chargé.</div>
+        <div id="warningBox" class="warning-box hidden"></div>
+      </section>
+
+      <section class="panel filters-panel">
+        <div class="panel-header">
+          <div>
+            <h2>2. Filtres</h2>
+            <p>Sélectionne ce que tu veux comparer.</p>
+          </div>
+          <button id="resetFiltersBtn" class="ghost-btn" type="button">Réinitialiser</button>
+        </div>
+
+        <div class="filters-grid">
+          <div class="filter-block">
+            <div class="filter-title-row">
+              <h3>Magasins</h3>
+              <button id="toggleAllStoresBtn" class="mini-btn" type="button">Tout / rien</button>
+            </div>
+            <div id="storeFilters" class="checkbox-grid empty-state small">Charge d'abord un fichier.</div>
+          </div>
+
+          <div class="filter-block">
+            <div class="filter-title-row">
+              <h3>Mois</h3>
+              <button id="toggleAllMonthsBtn" class="mini-btn" type="button">Tout / rien</button>
+            </div>
+            <div id="monthFilters" class="checkbox-grid empty-state small">Charge d'abord un fichier.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel summary-panel">
+        <div class="panel-header">
+          <div>
+            <h2>3. Résultat global</h2>
+            <p id="selectionSummary">Aucune donnée disponible.</p>
+          </div>
+          <div class="header-actions">
+            <button id="exportMonthlyCsvBtn" class="ghost-btn" type="button">Exporter détail mensuel CSV</button>
+            <button id="exportFamiliesCsvBtn" class="ghost-btn" type="button">Exporter familles CSV</button>
+          </div>
+        </div>
+
+        <div class="cards-grid">
+          <article class="stat-card">
+            <span>CA N</span>
+            <strong id="totalCurrent">0 €</strong>
+          </article>
+          <article class="stat-card">
+            <span>CA N-1</span>
+            <strong id="totalPrevious">0 €</strong>
+          </article>
+          <article class="stat-card">
+            <span>Écart</span>
+            <strong id="totalDelta">0 €</strong>
+          </article>
+          <article class="stat-card">
+            <span>Évolution</span>
+            <strong id="totalDeltaPct">0,0 %</strong>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Détail par magasin</h2>
+            <p>Cumul sur la sélection actuelle.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Magasin</th>
+                <th>CA N</th>
+                <th>CA N-1</th>
+                <th>Écart</th>
+                <th>Évolution</th>
+              </tr>
+            </thead>
+            <tbody id="storeResultsBody">
+              <tr><td colspan="5" class="empty-state small">Aucune donnée disponible.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Détail mensuel</h2>
+            <p>Vue mois par mois pour la sélection active.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mois</th>
+                <th>CA N</th>
+                <th>CA N-1</th>
+                <th>Écart</th>
+                <th>Évolution</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyResultsBody">
+              <tr><td colspan="5" class="empty-state small">Aucune donnée disponible.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header with-search">
+          <div>
+            <h2>Détail par famille</h2>
+            <p>Trié du plus fort au plus faible sur la période sélectionnée.</p>
+          </div>
+          <input id="familySearchInput" class="search-input" type="search" placeholder="Rechercher une famille..." />
+        </div>
+        <div class="table-wrap tall">
+          <table>
+            <thead>
+              <tr>
+                <th>Famille</th>
+                <th>CA N</th>
+                <th>CA N-1</th>
+                <th>Écart</th>
+                <th>Évolution</th>
+              </tr>
+            </thead>
+            <tbody id="familyResultsBody">
+              <tr><td colspan="5" class="empty-state small">Aucune donnée disponible.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
